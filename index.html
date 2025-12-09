@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Baby Colors 🌈</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --transition-duration: 2s;
+            --vibrancy: 100%;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: 'Fredoka', sans-serif;
+            touch-action: none;
+        }
+
+        #color-display {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            transition: background var(--transition-duration) ease-in-out;
+        }
+
+        /* Animated shapes for visual interest */
+        .shape {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: float 6s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-30px) scale(1.1); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.3; }
+            50% { transform: scale(1.2); opacity: 0.5; }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-50px); }
+        }
+
+        /* Settings Button */
+        #settings-btn {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(10px);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            z-index: 100;
+        }
+
+        #settings-btn:hover {
+            background: rgba(255, 255, 255, 0.4);
+            transform: scale(1.1) rotate(90deg);
+        }
+
+        #settings-btn svg {
+            width: 28px;
+            height: 28px;
+            fill: white;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+        }
+
+        /* Modal Overlay */
+        #modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 200;
+        }
+
+        #modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Modal */
+        #modal {
+            background: linear-gradient(145deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 24px;
+            padding: 32px;
+            max-width: 420px;
+            width: calc(100% - 40px);
+            max-height: 80vh;
+            overflow-y: auto;
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.3s ease;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #modal-overlay.active #modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+        }
+
+        .modal-header h2 {
+            color: #fff;
+            font-size: 24px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #close-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.2s ease;
+        }
+
+        #close-btn:hover {
+            background: rgba(255, 107, 107, 0.3);
+            transform: rotate(90deg);
+        }
+
+        .setting-group {
+            margin-bottom: 24px;
+        }
+
+        .setting-group label {
+            display: block;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .setting-group .value-display {
+            color: #67e8f9;
+            font-weight: 400;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
+        /* Custom Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #f472b6, #c084fc);
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(244, 114, 182, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Toggle Switch */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toggle {
+            position: relative;
+            width: 56px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle.active {
+            background: linear-gradient(145deg, #34d399, #10b981);
+        }
+
+        .toggle::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            background: #fff;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle.active::after {
+            left: 29px;
+        }
+
+        .toggle-label {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+        }
+
+        /* Select Dropdown */
+        select {
+            width: 100%;
+            padding: 14px 18px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 15px;
+            font-family: 'Fredoka', sans-serif;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        select:hover, select:focus {
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+
+        /* Color Preset Buttons */
+        .color-presets {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .preset-btn {
+            aspect-ratio: 1;
+            border: 3px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .preset-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .preset-btn.active {
+            border-color: #fff;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+        }
+
+        /* Play/Pause Button */
+        #play-pause-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #f472b6, #c084fc);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: 'Fredoka', sans-serif;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(196, 132, 252, 0.4);
+        }
+
+        #play-pause-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(196, 132, 252, 0.5);
+        }
+
+        #play-pause-btn svg {
+            width: 22px;
+            height: 22px;
+            fill: currentColor;
+        }
+
+        /* Tap instruction */
+        #tap-hint {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+            text-align: center;
+            pointer-events: none;
+            animation: fadeInOut 3s ease-in-out forwards;
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+
+        /* Scrollbar styling */
+        #modal::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #modal::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #modal::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Main Color Display -->
+    <div id="color-display"></div>
+
+    <!-- Animated Shapes Container -->
+    <div id="shapes-container"></div>
+
+    <!-- Tap Hint -->
+    <div id="tap-hint">Tap anywhere to change colors ✨</div>
+
+    <!-- Settings Button -->
+    <button id="settings-btn" aria-label="Settings">
+        <svg viewBox="0 0 24 24">
+            <path d="M19.14,12.94c0.04-0.31,0.06-0.63,0.06-0.94c0-0.31-0.02-0.63-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.37,4.82,11.69,4.82,12s0.02,0.63,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+        </svg>
+    </button>
+
+    <!-- Settings Modal -->
+    <div id="modal-overlay">
+        <div id="modal">
+            <div class="modal-header">
+                <h2>⚙️ Settings</h2>
+                <button id="close-btn">×</button>
+            </div>
+
+            <div class="setting-group">
+                <label>Color Palette</label>
+                <select id="palette-select">
+                    <option value="vibrant">🌈 Vibrant Rainbow</option>
+                    <option value="warm">🔥 Warm & Cozy</option>
+                    <option value="cool">❄️ Cool Ocean</option>
+                    <option value="pastel">🍬 Soft Pastels</option>
+                    <option value="neon">⚡ Neon Bright</option>
+                    <option value="contrast">🎯 High Contrast</option>
+                </select>
+            </div>
+
+            <div class="setting-group">
+                <label>Vibrancy <span class="value-display" id="vibrancy-value">100%</span></label>
+                <input type="range" id="vibrancy-slider" min="50" max="150" value="100">
+            </div>
+
+            <div class="setting-group">
+                <label>Transition Speed <span class="value-display" id="speed-value">2s</span></label>
+                <input type="range" id="speed-slider" min="0.5" max="5" value="2" step="0.5">
+            </div>
+
+            <div class="setting-group">
+                <label>Auto-Change Timer <span class="value-display" id="timer-value">3s</span></label>
+                <input type="range" id="timer-slider" min="1" max="10" value="3" step="0.5">
+            </div>
+
+            <div class="setting-group">
+                <div class="toggle-container">
+                    <div class="toggle active" id="gradient-toggle"></div>
+                    <span class="toggle-label">Enable Gradient</span>
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <div class="toggle-container">
+                    <div class="toggle active" id="animation-toggle"></div>
+                    <span class="toggle-label">Floating Shapes</span>
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <label>Animation Style</label>
+                <select id="animation-style">
+                    <option value="float">🎈 Float</option>
+                    <option value="pulse">💓 Pulse</option>
+                    <option value="spin">🌀 Spin</option>
+                    <option value="bounce">🏀 Bounce</option>
+                </select>
+            </div>
+
+            <div class="setting-group">
+                <label>Quick Color Preview</label>
+                <div class="color-presets">
+                    <button class="preset-btn" style="background: linear-gradient(135deg, #ff6b6b, #ff8e53)" data-color="#ff6b6b"></button>
+                    <button class="preset-btn" style="background: linear-gradient(135deg, #feca57, #ff9f43)" data-color="#feca57"></button>
+                    <button class="preset-btn" style="background: linear-gradient(135deg, #5f27cd, #341f97)" data-color="#5f27cd"></button>
+                    <button class="preset-btn" style="background: linear-gradient(135deg, #00d2d3, #01a3a4)" data-color="#00d2d3"></button>
+                    <button class="preset-btn" style="background: linear-gradient(135deg, #ff6b6b, #c44569)" data-color="#ff6b6b"></button>
+                    <button class="preset-btn" style="background: linear-gradient(135deg, #26de81, #20bf6b)" data-color="#26de81"></button>
+                    <button class="preset-btn" style="background: linear-gradient(135deg, #4834d4, #686de0)" data-color="#4834d4"></button>
+                    <button class="preset-btn" style="background: linear-gradient(135deg, #eb3b5a, #fc5c65)" data-color="#eb3b5a"></button>
+                </div>
+            </div>
+
+            <button id="play-pause-btn">
+                <svg id="play-icon" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z"/>
+                </svg>
+                <svg id="pause-icon" viewBox="0 0 24 24" style="display: none;">
+                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                </svg>
+                <span id="play-pause-text">Start Auto-Play</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Color Palettes
+        const palettes = {
+            vibrant: [
+                ['#ff6b6b', '#feca57'],
+                ['#feca57', '#48dbfb'],
+                ['#48dbfb', '#ff9ff3'],
+                ['#ff9ff3', '#54a0ff'],
+                ['#54a0ff', '#5f27cd'],
+                ['#5f27cd', '#00d2d3'],
+                ['#00d2d3', '#ff6b6b'],
+                ['#1dd1a1', '#ff6b6b'],
+            ],
+            warm: [
+                ['#ff6b6b', '#ff8e53'],
+                ['#ff8e53', '#feca57'],
+                ['#feca57', '#ff6348'],
+                ['#ff6348', '#ff7675'],
+                ['#ff7675', '#fd79a8'],
+                ['#fd79a8', '#e17055'],
+            ],
+            cool: [
+                ['#00cec9', '#0984e3'],
+                ['#0984e3', '#6c5ce7'],
+                ['#6c5ce7', '#a29bfe'],
+                ['#a29bfe', '#74b9ff'],
+                ['#74b9ff', '#81ecec'],
+                ['#81ecec', '#00b894'],
+            ],
+            pastel: [
+                ['#ffeaa7', '#fab1a0'],
+                ['#fab1a0', '#ff7675'],
+                ['#ff7675', '#fd79a8'],
+                ['#fd79a8', '#a29bfe'],
+                ['#a29bfe', '#74b9ff'],
+                ['#74b9ff', '#81ecec'],
+                ['#81ecec', '#55efc4'],
+            ],
+            neon: [
+                ['#ff00ff', '#00ffff'],
+                ['#00ffff', '#ffff00'],
+                ['#ffff00', '#ff00ff'],
+                ['#00ff00', '#ff0080'],
+                ['#ff0080', '#00ff00'],
+                ['#ff3300', '#00ff99'],
+            ],
+            contrast: [
+                ['#ff0000', '#ffff00'],
+                ['#ffff00', '#0000ff'],
+                ['#0000ff', '#00ff00'],
+                ['#00ff00', '#ff0000'],
+                ['#ff00ff', '#00ffff'],
+                ['#ffffff', '#000000'],
+            ]
+        };
+
+        // State
+        let state = {
+            currentPalette: 'vibrant',
+            colorIndex: 0,
+            vibrancy: 100,
+            transitionSpeed: 2,
+            autoChangeTimer: 3,
+            useGradient: true,
+            showShapes: true,
+            animationStyle: 'float',
+            isPlaying: false,
+            intervalId: null
+        };
+
+        // DOM Elements
+        const colorDisplay = document.getElementById('color-display');
+        const shapesContainer = document.getElementById('shapes-container');
+        const settingsBtn = document.getElementById('settings-btn');
+        const modalOverlay = document.getElementById('modal-overlay');
+        const closeBtn = document.getElementById('close-btn');
+        const paletteSelect = document.getElementById('palette-select');
+        const vibrancySlider = document.getElementById('vibrancy-slider');
+        const vibrancyValue = document.getElementById('vibrancy-value');
+        const speedSlider = document.getElementById('speed-slider');
+        const speedValue = document.getElementById('speed-value');
+        const timerSlider = document.getElementById('timer-slider');
+        const timerValue = document.getElementById('timer-value');
+        const gradientToggle = document.getElementById('gradient-toggle');
+        const animationToggle = document.getElementById('animation-toggle');
+        const animationStyle = document.getElementById('animation-style');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const playIcon = document.getElementById('play-icon');
+        const pauseIcon = document.getElementById('pause-icon');
+        const playPauseText = document.getElementById('play-pause-text');
+        const presetBtns = document.querySelectorAll('.preset-btn');
+
+        // Apply vibrancy filter
+        function applyVibrancy(color) {
+            const factor = state.vibrancy / 100;
+            return color; // CSS filter will handle this
+        }
+
+        // Change color
+        function changeColor(specificColor = null) {
+            const colors = palettes[state.currentPalette];
+            let color1, color2;
+
+            if (specificColor) {
+                color1 = specificColor;
+                color2 = lightenColor(specificColor, 30);
+            } else {
+                const colorPair = colors[state.colorIndex];
+                color1 = colorPair[0];
+                color2 = colorPair[1];
+                state.colorIndex = (state.colorIndex + 1) % colors.length;
+            }
+
+            if (state.useGradient) {
+                const angle = Math.random() * 360;
+                colorDisplay.style.background = `linear-gradient(${angle}deg, ${color1}, ${color2})`;
+            } else {
+                colorDisplay.style.background = color1;
+            }
+
+            colorDisplay.style.filter = `saturate(${state.vibrancy}%)`;
+            updateShapesColor(color1, color2);
+        }
+
+        // Lighten color helper
+        function lightenColor(color, percent) {
+            const num = parseInt(color.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            return '#' + (
+                0x1000000 +
+                (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                (B < 255 ? B < 1 ? 0 : B : 255)
+            ).toString(16).slice(1);
+        }
+
+        // Create animated shapes
+        function createShapes() {
+            shapesContainer.innerHTML = '';
+            if (!state.showShapes) return;
+
+            const shapeCount = 8;
+            for (let i = 0; i < shapeCount; i++) {
+                const shape = document.createElement('div');
+                shape.className = 'shape';
+                shape.style.cssText = `
+                    position: fixed;
+                    width: ${Math.random() * 150 + 50}px;
+                    height: ${Math.random() * 150 + 50}px;
+                    left: ${Math.random() * 100}%;
+                    top: ${Math.random() * 100}%;
+                    border-radius: ${Math.random() > 0.5 ? '50%' : Math.random() * 30 + 10 + 'px'};
+                    background: rgba(255, 255, 255, 0.2);
+                    animation: ${state.animationStyle} ${Math.random() * 4 + 3}s ease-in-out infinite;
+                    animation-delay: ${Math.random() * 2}s;
+                    pointer-events: none;
+                `;
+                shapesContainer.appendChild(shape);
+            }
+        }
+
+        // Update shapes color
+        function updateShapesColor(color1, color2) {
+            const shapes = document.querySelectorAll('.shape');
+            shapes.forEach((shape, i) => {
+                shape.style.background = i % 2 === 0 
+                    ? `rgba(255, 255, 255, 0.15)` 
+                    : `rgba(0, 0, 0, 0.1)`;
+            });
+        }
+
+        // Toggle auto-play
+        function toggleAutoPlay() {
+            state.isPlaying = !state.isPlaying;
+            
+            if (state.isPlaying) {
+                state.intervalId = setInterval(changeColor, state.autoChangeTimer * 1000);
+                playIcon.style.display = 'none';
+                pauseIcon.style.display = 'block';
+                playPauseText.textContent = 'Stop Auto-Play';
+            } else {
+                clearInterval(state.intervalId);
+                playIcon.style.display = 'block';
+                pauseIcon.style.display = 'none';
+                playPauseText.textContent = 'Start Auto-Play';
+            }
+        }
+
+        // Update transition speed
+        function updateTransitionSpeed() {
+            document.documentElement.style.setProperty('--transition-duration', `${state.transitionSpeed}s`);
+        }
+
+        // Event Listeners
+        settingsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            modalOverlay.classList.add('active');
+        });
+
+        closeBtn.addEventListener('click', () => {
+            modalOverlay.classList.remove('active');
+        });
+
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                modalOverlay.classList.remove('active');
+            }
+        });
+
+        colorDisplay.addEventListener('click', () => {
+            changeColor();
+        });
+
+        paletteSelect.addEventListener('change', (e) => {
+            state.currentPalette = e.target.value;
+            state.colorIndex = 0;
+            changeColor();
+        });
+
+        vibrancySlider.addEventListener('input', (e) => {
+            state.vibrancy = e.target.value;
+            vibrancyValue.textContent = `${e.target.value}%`;
+            colorDisplay.style.filter = `saturate(${state.vibrancy}%)`;
+        });
+
+        speedSlider.addEventListener('input', (e) => {
+            state.transitionSpeed = parseFloat(e.target.value);
+            speedValue.textContent = `${e.target.value}s`;
+            updateTransitionSpeed();
+        });
+
+        timerSlider.addEventListener('input', (e) => {
+            state.autoChangeTimer = parseFloat(e.target.value);
+            timerValue.textContent = `${e.target.value}s`;
+            
+            if (state.isPlaying) {
+                clearInterval(state.intervalId);
+                state.intervalId = setInterval(changeColor, state.autoChangeTimer * 1000);
+            }
+        });
+
+        gradientToggle.addEventListener('click', () => {
+            state.useGradient = !state.useGradient;
+            gradientToggle.classList.toggle('active');
+            changeColor();
+        });
+
+        animationToggle.addEventListener('click', () => {
+            state.showShapes = !state.showShapes;
+            animationToggle.classList.toggle('active');
+            createShapes();
+        });
+
+        animationStyle.addEventListener('change', (e) => {
+            state.animationStyle = e.target.value;
+            createShapes();
+        });
+
+        playPauseBtn.addEventListener('click', toggleAutoPlay);
+
+        presetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const color = btn.dataset.color;
+                changeColor(color);
+                presetBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modalOverlay.classList.contains('active')) {
+                modalOverlay.classList.remove('active');
+            } else if (e.key === ' ' && !modalOverlay.classList.contains('active')) {
+                e.preventDefault();
+                changeColor();
+            }
+        });
+
+        // Initialize
+        function init() {
+            updateTransitionSpeed();
+            createShapes();
+            changeColor();
+            
+            // Start auto-play by default for babies
+            setTimeout(() => {
+                toggleAutoPlay();
+            }, 500);
+        }
+
+        init();
+    </script>
+</body>
+</html>
+
